@@ -1,0 +1,17 @@
+{
+  "username": "input[name='name'], input[name='username'], input[autocomplete='username']",
+  "password": "input[type='password']",
+  "loginSubmit": "button[type='submit'], input[type='submit']",
+  "historyReady": ".item-row.item-header .cp-title .title-content, .cp-pagination, .cp-recentlyreturned-empty-content-panel",
+  "historyRow": ".item-row.item-header",
+  "historyTitle": ".cp-title .title-content",
+  "historySubtitle": ".cp-subtitle",
+  "creator": ".cp-author-link",
+  "displayInfoPrimary": ".display-info-primary",
+  "edition": ".edition",
+  "itemLink": "a[href*='/v2/record/']",
+  "returnedDate": ".returned-checkout-date .cp-short-formatted-date",
+  "historyEmpty": ".cp-recentlyreturned-empty-content-panel",
+  "paginationLabel": ".cp-pagination .cp-pagination-label",
+  "nextPage": ".cp-pagination .cp-pagination-item.pagination__next-chevron"
+}
