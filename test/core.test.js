@@ -1,11 +1,11 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtemp, rm } from 'node:fs/promises'
+import { mkdtemp, rm, writeFile, stat } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { catalogUrl, historyUrl } from '../src/catalog.js'
-import { positiveInteger, credentials } from '../src/config.js'
-import { openStore, readJson, emptyHistory } from '../src/store.js'
+import { catalogUrl, historyUrl, createNavigation } from '../src/catalog.js'
+import { positiveInteger, credentials, loadConfig } from '../src/config.js'
+import { openStore, readJson, emptyHistory, saveJson, migrateHistory } from '../src/store.js'
 import { crawlHistory } from '../src/crawl.js'
 import { formatError, registerSecret } from '../src/errors.js'
 import { parseDisplayInfo, parsePaginationLabel } from '../src/history.js'
@@ -51,7 +51,6 @@ test('environment credentials and missing credentials', async () => {
 test('JSON migration flattens checkouts and discards text and hydration', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'bclist-'))
   try {
-    const { saveJson } = await import('../src/store.js')
     await saveJson(join(directory, 'history.json'), {
       schemaVersion: 1, slug: 'example', historyComplete: true,
       pages: { 1: { rows: [{ itemUrl: 'same', title: 'Book', text: 'blob' }, { itemUrl: 'same', title: 'Book', text: 'blob' }] } },
@@ -83,10 +82,107 @@ test('crawl visits only history pages and checkpoints a flat items array', async
     },
     log: () => {}
   })
-  assert.deepEqual(requests, [2, 3, 4].map(page => historyUrl(config, page)))
+  assert.deepEqual(requests, [2, 3, 4].map(pageNumber => historyUrl(config, pageNumber)))
   assert.deepEqual(checkpoints.map(data => data.totalItems), [50, 100, 150, 153])
   assert.equal(store.data.totalPages, 4)
   assert.equal(store.data.items.length, 153)
   assert.equal(store.data.historyComplete, true)
   assert.equal('pages' in store.data, false)
+})
+
+
+test('pagination rejects malformed grouping, unsafe numbers, and invalid ranges', () => {
+  for (const label of [null, '', '0 to 10 of 20 items', '10 to 1 of 20 items', '1 to 1,00 of 200 items', '1 to 10 of 9007199254740993 items']) {
+    assert.equal(parsePaginationLabel(label), null)
+  }
+  assert.deepEqual(parsePaginationLabel('1 to 1 of 1 item'), { start: 1, end: 1, total: 1, hasNext: false })
+})
+
+test('overlapping credentials are fully redacted', () => {
+  registerSecret('overlap-prefix')
+  registerSecret('overlap-prefix-sensitive-suffix')
+  assert.equal(formatError(new Error('overlap-prefix-sensitive-suffix'), 'login'), 'Run failed during login: [redacted]')
+})
+
+test('configuration validates the slug and supports zero navigation delay', async () => {
+  for (const slug of [undefined, '../other', 'UPPER', 'bad--slug']) {
+    await assert.rejects(loadConfig({ BCLIST_SLUG: slug }), /library slug/)
+  }
+  const config = await loadConfig({ BCLIST_SLUG: 'example', BCLIST_DELAY_MS: '0', BCLIST_MAX_PAGES: '2', BCLIST_HEADLESS: 'false' })
+  assert.equal(config.delayMs, 0)
+  assert.equal(config.maxPages, 2)
+  assert.equal(config.headless, false)
+  assert.equal(config.baseUrl, 'https://example.bibliocommons.com')
+  for (const value of ['Infinity', '9007199254740992', '-1']) {
+    assert.throws(() => positiveInteger(value, 1, 'limit'))
+  }
+})
+
+test('navigation handles successful, absent, failed, and rejected responses', async () => {
+  const requests = []
+  let response = { ok: () => true }
+  const navigate = createNavigation({ goto: async (url, options) => {
+    requests.push({ url, options })
+    return response
+  } }, 0)
+  await navigate('https://example.com')
+  response = null
+  await navigate('https://example.com')
+  response = { ok: () => false, status: () => 503 }
+  await assert.rejects(navigate('https://example.com'), /HTTP 503/)
+  assert.deepEqual(requests[0].options, { waitUntil: 'domcontentloaded' })
+  const rejected = createNavigation({ goto: async () => { throw new Error('network failure') } }, 0)
+  await assert.rejects(rejected('https://example.com'), /network failure/)
+})
+
+test('storage preserves valid snapshots and rejects corrupt or mismatched data', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'bclist-'))
+  try {
+    const path = join(directory, 'history.json')
+    assert.equal(await readJson(path, 'missing'), 'missing')
+    const store = await openStore({ dataDir: directory, slug: 'example' })
+    await store.save()
+    assert.deepEqual(await readJson(path), emptyHistory('example'))
+    assert.equal((await stat(path)).mode & 0o777, 0o600)
+    await assert.rejects(openStore({ dataDir: directory, slug: 'other' }), /slug/)
+    await writeFile(path, '{broken')
+    await assert.rejects(readJson(path), SyntaxError)
+    assert.throws(() => migrateHistory({ schemaVersion: 3 }), /Unsupported/)
+  } finally { await rm(directory, { recursive: true, force: true }) }
+})
+
+test('crawl retains the previous snapshot when the first scrape fails', async () => {
+  const previous = { ...emptyHistory('example'), items: [{ title: 'Previous' }], totalItems: 1 }
+  const store = { data: structuredClone(previous), save: async () => assert.fail('must not save') }
+  await assert.rejects(crawlHistory({ page: {} }, { slug: 'example', maxPages: 2 }, store, {
+    scrape: async () => { throw new Error('scrape failed') }, log: () => {}
+  }), /scrape failed/)
+  assert.deepEqual(store.data, previous)
+})
+
+test('crawl stops repeated pages without overwriting the last checkpoint', async () => {
+  const checkpoints = []
+  const store = { data: emptyHistory('example'), save: async () => checkpoints.push(structuredClone(store.data)) }
+  await assert.rejects(crawlHistory({ page: {}, navigate: async () => {} }, {
+    slug: 'example', baseUrl: 'https://example.com', maxPages: 3
+  }, store, {
+    scrape: async () => ({ rows: [{ title: 'Repeated' }], hasNext: true }), log: () => {}
+  }), /Pagination repeated/)
+  assert.equal(checkpoints.length, 1)
+  assert.deepEqual(store.data, checkpoints[0])
+})
+
+test('limited crawls remain incomplete and empty history completes', async () => {
+  for (const isEmpty of [false, true]) {
+    let saves = 0
+    const store = { data: emptyHistory('example'), save: async () => { saves++ } }
+    await crawlHistory({ page: {}, navigate: async () => assert.fail('must not navigate') }, {
+      slug: 'example', maxPages: 1
+    }, store, {
+      scrape: async () => ({ rows: isEmpty ? [] : [{ title: 'Book' }], hasNext: !isEmpty }), log: () => {}
+    })
+    assert.equal(saves, 1)
+    assert.equal(store.data.historyComplete, isEmpty)
+    assert.equal(store.data.totalItems, isEmpty ? 0 : 1)
+  }
 })

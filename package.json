@@ -9,8 +9,8 @@
   "scripts": {
     "start": "node --env-file-if-exists=.env src/cli.js",
     "test": "node --test",
-    "lint": "eslint . --max-warnings=0",
-    "lint:fix": "eslint . --fix --max-warnings=0",
+    "lint": "eslint . --cache --max-warnings=0",
+    "lint:fix": "eslint . --fix --cache --max-warnings=0",
     "validate": "pnpm lint && pnpm test"
   },
   "dependencies": {

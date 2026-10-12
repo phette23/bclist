@@ -1,8 +1,8 @@
 export function parsePaginationLabel(label) {
-  const match = label?.match(/^\s*([\d,]+)\s+to\s+([\d,]+)\s+of\s+([\d,]+)\s+items?\s*$/i)
+  const match = label?.match(/^\s*((?:\d{1,3}(?:,\d{3})+|\d+))\s+to\s+((?:\d{1,3}(?:,\d{3})+|\d+))\s+of\s+((?:\d{1,3}(?:,\d{3})+|\d+))\s+items?\s*$/i)
   if (!match) return null
   const [start, end, total] = match.slice(1).map(value => Number(value.replaceAll(',', '')))
-  if (start < 1 || end < start || total < end) return null
+  if (![start, end, total].every(Number.isSafeInteger) || start < 1 || end < start || total < end) return null
   return { start, end, total, hasNext: end < total }
 }
 

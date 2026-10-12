@@ -20,7 +20,7 @@ export function createNavigation(page, delayMs) {
   let lastNavigation = 0
   return async url => {
     const wait = Math.max(0, lastNavigation + delayMs - Date.now())
-    if (wait) await new Promise(resolve => setTimeout(resolve, wait))
+    if (wait) await new Promise(resolve => { setTimeout(resolve, wait) })
     const response = await page.goto(url, { waitUntil: 'domcontentloaded' })
     lastNavigation = Date.now()
     if (response && !response.ok()) throw new Error(`Navigation failed with HTTP ${response.status()}; stopping crawl`)
@@ -96,17 +96,17 @@ export async function openCatalog(config) {
 export async function scrapeHistoryPage(page, config) {
   const selectors = config.selectors
   await page.locator(selectors.historyReady).first().waitFor({ state: 'visible' })
-  const rows = await page.locator(selectors.historyRow).evaluateAll((elements, selectors) => elements.map(element => {
-    const link = element.querySelector(selectors.itemLink)
-    const title = element.querySelector(selectors.historyTitle)
-    const date = element.querySelector(selectors.returnedDate)
+  const rows = await page.locator(selectors.historyRow).evaluateAll((elements, rowSelectors) => elements.map(element => {
+    const link = element.querySelector(rowSelectors.itemLink)
+    const title = element.querySelector(rowSelectors.historyTitle)
+    const date = element.querySelector(rowSelectors.returnedDate)
     const text = selector => element.querySelector(selector)?.textContent?.trim() || null
     return {
       title: title?.textContent?.trim() || '',
-      subtitle: text(selectors.historySubtitle),
-      creator: text(selectors.creator),
-      displayInfoPrimary: text(selectors.displayInfoPrimary),
-      edition: text(selectors.edition),
+      subtitle: text(rowSelectors.historySubtitle),
+      creator: text(rowSelectors.creator),
+      displayInfoPrimary: text(rowSelectors.displayInfoPrimary),
+      edition: text(rowSelectors.edition),
       href: link?.getAttribute('href'),
       returnedDate: date?.getAttribute('datetime') || date?.textContent?.trim() || null,
     }

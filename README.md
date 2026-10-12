@@ -38,7 +38,7 @@ Commands reuse saved browser state or sign in using the configured credentials w
 
 Use `inspect` to sign in manually or inspect catalog markup. Resume execution in Playwright Inspector to save the session. Selectors live in `src/selectors.json` and may need adjustment for other library instances.
 
-ESLint uses recommended JavaScript and Node.js rules, Node globals, and a no-semicolon rule. Browser globals are allowed in the modules containing Playwright page callbacks. `pnpm validate` runs lint and tests.
+ESLint uses recommended JavaScript and Node.js rules, Node globals, and a no-semicolon rule. Additional checks require strict equality, flag shadowed and unused bindings, and catch suspicious promises, assignments, and loops. Browser globals are allowed in the modules containing Playwright page callbacks. `pnpm validate` runs lint and tests.
 
 ## Crawling
 
