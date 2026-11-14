@@ -1,4 +1,5 @@
 import js from '@eslint/js'
+import jsdoc from 'eslint-plugin-jsdoc'
 import node from 'eslint-plugin-n'
 import stylistic from '@stylistic/eslint-plugin'
 import globals from 'globals'
@@ -13,13 +14,19 @@ export default [
       sourceType: 'module',
       globals: globals.node
     },
-    plugins: { n: node, '@stylistic': stylistic },
+    plugins: { n: node, '@stylistic': stylistic, jsdoc: jsdoc },
     rules: {
       ...node.configs['flat/recommended-module'].rules,
       '@stylistic/semi': ['error', 'never'],
       'no-unused-vars': ['error', { args: 'all', caughtErrors: 'all', argsIgnorePattern: '^_', varsIgnorePattern: '^_', caughtErrorsIgnorePattern: '^_', reportUsedIgnorePattern: true }],
       'eqeqeq': ['error', 'always'],
       'curly': ['error', 'multi-line'],
+      'jsdoc/require-jsdoc': ['warn', {
+        require: {
+          FunctionDeclaration: true,
+          MethodDefinition: true,
+        },
+      }],
       'no-var': 'error',
       'prefer-const': 'error',
       'no-shadow': 'error',
@@ -33,7 +40,8 @@ export default [
       'no-template-curly-in-string': 'error',
       'no-object-constructor': 'error',
       "n/no-unpublished-import": 'off',
-      'prefer-object-has-own': 'error'
+      'prefer-object-has-own': 'error',
+      'semi': ['warn', 'never'],
     }
   },
   {
