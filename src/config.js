@@ -38,6 +38,7 @@ export async function credentials(env) {
       return value
     }
     try {
+      // TODO catch op auth error and `eval $(op signin)` before trying again
       const { stdout } = await execute('op', ['read', value], { maxBuffer: 64 * 1024 })
       const secret = stdout.replace(/\r?\n$/, '')
       registerSecret(secret)

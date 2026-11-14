@@ -76,4 +76,5 @@ Failures report the current step and error with resolved credentials redacted. A
 
 ## To do
 
-Additional item-page hydration is deferred. A future explicit command can enrich history with information unavailable on checkout pages, with configurable pacing and checkpoints. The current crawler makes no item-page requests.
+Hydrate checkout records with more detailed metadata. Scraping data off of every item page seems slightly problematic even if done slowly. I wonder if a project like [BookReconciler](https://github.com/Post45-Data-Collective/BookReconciler/tree/main
+) would be better.
