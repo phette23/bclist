@@ -4,7 +4,7 @@ import stylistic from '@stylistic/eslint-plugin'
 import globals from 'globals'
 
 export default [
-  { ignores: ['node_modules/**', 'dist/**', '.data/**', '.notes/**'] },
+  { ignores: ['node_modules/**', 'dist/**', 'data/**', '.notes/**'] },
   {
     files: ['**/*.js'],
     ...js.configs.recommended,
@@ -32,6 +32,7 @@ export default [
       'no-unreachable-loop': 'error',
       'no-template-curly-in-string': 'error',
       'no-object-constructor': 'error',
+      "n/no-unpublished-import": 'off',
       'prefer-object-has-own': 'error'
     }
   },

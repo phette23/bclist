@@ -1,7 +1,7 @@
 {
   "name": "bclist",
+  "description": "Scrape checkout information from a Bibliocommons instance using a headless browser",
   "version": "0.1.0",
-  "private": true,
   "type": "module",
   "engines": {
     "node": ">=22"

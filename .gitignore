@@ -4,5 +4,6 @@ dist/
 .env.*
 !.env.example
 .data/
+data/
 .notes/
 .eslintcache

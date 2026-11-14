@@ -20,7 +20,7 @@ export async function loadConfig(env = process.env) {
   return {
     slug,
     baseUrl: `https://${slug}.bibliocommons.com`,
-    dataDir: resolve(env.BCLIST_DATA_DIR || '.data', slug),
+    dataDir: resolve(env.BCLIST_DATA_DIR || 'data', slug),
     delayMs: positiveInteger(env.BCLIST_DELAY_MS, 2000, 'BCLIST_DELAY_MS', 0),
     maxPages: positiveInteger(env.BCLIST_MAX_PAGES, Infinity, 'BCLIST_MAX_PAGES'),
     headless: env.BCLIST_HEADLESS !== 'false',
