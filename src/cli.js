@@ -8,15 +8,22 @@ import { crawlHistory } from './crawl.js'
 let stage = 'configuration'
 for (const name of ['BCLIST_USERNAME', 'BCLIST_PASSWORD']) registerSecret(process.env[name])
 
+/**
+ * Run the CLI
+ * @returns {void}
+ */
 async function main() {
   const command = process.argv[2] || 'crawl'
   if (!['crawl', 'login', 'inspect'].includes(command)) throw new Error('Usage: pnpm start [crawl|login|inspect]')
+
   const config = await loadConfig()
+
   if (command === 'inspect') config.headless = false
   stage = 'opening data files'
   const store = await openStore(config)
   stage = 'launching Chromium'
   const catalog = await openCatalog(config)
+
   try {
     if (command === 'inspect') {
       await catalog.navigate(historyUrl(config, 1))

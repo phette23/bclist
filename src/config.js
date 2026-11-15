@@ -6,13 +6,29 @@ import { registerSecret } from './errors.js'
 
 const execute = promisify(execFile)
 
+/**
+ * Ensure that something is a positive integer with fallback
+ * @param {any} value - value to check or convert to integer
+ * @param {number} fallback - fallback integer if value is falsey
+ * @param {string} name - name of the variable associated with value
+ * @param {number} minimum=1 - minimum valid integer value
+ * @returns {number}
+ * @throws {Error} is value is not an Integer
+ */
 export function positiveInteger(value, fallback, name, minimum = 1) {
+  // ! fallback could be non-integer, e.g. Infinity
   if (value === undefined || value === '') return fallback
   const number = Number(value)
   if (!Number.isSafeInteger(number) || number < minimum) throw new Error(`${name} must be an integer >= ${minimum}`)
   return number
 }
 
+/**
+ * Load configuration hash from environment
+ * @param {object} env=process.env
+ * @returns {object}
+ * @throws {Error} if BCLIST_SLUG is empty
+ */
 export async function loadConfig(env = process.env) {
   const slug = env.BCLIST_SLUG
   if (!slug || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) throw new Error('Set BCLIST_SLUG to your library slug')
@@ -29,7 +45,20 @@ export async function loadConfig(env = process.env) {
   }
 }
 
+/**
+ * Load credentials (username/pw) from environment, calling out to `op` (1Password CLI)
+ * if needed, and register secrets so they are not logged during diagnostics
+ * @param {object} env
+ * @returns {object} { username, password }
+ * @throws {Error} if unable to read data from `op`
+ */
 export async function credentials(env) {
+  /**
+   * Read username/pw value from env or 1Password cli
+   * @param {string} 'username' or 'password'
+   * @returns {string} secret data
+   * @throws {Error} if unable to read data from `op`
+   */
   async function read(name) {
     const value = env[`BCLIST_${name}`] || env[`BCLIST_${name}_REF`]
     if (!value) throw new Error(`Set BCLIST_${name} or BCLIST_${name}_REF`)

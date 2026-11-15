@@ -4,10 +4,22 @@ import { credentials } from './config.js'
 import { readJson } from './store.js'
 import { parseDisplayInfo, parsePaginationLabel } from './history.js'
 
+/**
+ * Return paginated URL
+ * @param {object} config
+ * @param {number} page
+ * @returns {URL}
+ */
 export function historyUrl(config, page) {
   return `${config.baseUrl}/v2/recentlyreturned?page=${page}`
 }
 
+/**
+ * Validated catalog URL
+ * @param {URL} baseUrl
+ * @param {string} href
+ * @returns {URL}
+ */
 export function catalogUrl(baseUrl, href) {
   const url = new URL(href, baseUrl)
   if (url.origin !== new URL(baseUrl).origin || !/^\/v2\/record\/[^/]+/.test(url.pathname)) throw new Error('Unexpected catalog item URL')
@@ -135,4 +147,3 @@ export async function scrapeHistoryPage(page, config) {
     hasNext, paginationLabel, pagination
   }
 }
-
