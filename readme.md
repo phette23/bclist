@@ -4,10 +4,10 @@ JavaScript CLI for collecting your authenticated Bibliocommons checkout history 
 
 ## Setup
 
-Requires Node.js 22+ and pnpm.
+Requires Node.js 22+.
 
 ```sh
-pnpm install
+pnpm install # or use `npm` if you want
 pnpm exec playwright install chromium
 cp .env.example .env
 ```

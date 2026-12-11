@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Recently Returned | Bibliocommons Fixture</title>
+  <style>.is-hidden { display: none; }</style>
+</head>
+<body>
+  <script>window.__fixture = 'should-not-appear-in-diagnostics'</script>
+  <form>
+    <input type="password" name="secret" value="do-not-leak-me" class="is-hidden">
+  </form>
+
+  <main>
+    <nav class="cp-pagination pagination--compact" aria-label="pagination" data-key="pagination-component">
+      <span class="cp-pagination-label" data-key="pagination-text" tabindex="-1">1 to 2 of 5 items</span>
+      <ul class="pagination__desktop-items">
+        <li class="cp-pagination-item pagination__prev-chevron pagination-item--disabled">
+          <span>
+            <svg aria-hidden="true" focusable="false" class="cp-svg icon-svg-chevron-left" height="24" viewBox="0 0 24 24" width="24">
+              <path fill="currentColor" d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z" />
+            </svg>
+          </span>
+        </li>
+        <li class="cp-pagination-item pagination__next-chevron">
+          <a href="/v2/recentlyreturned?page=2" class="cp-link pagination-item__link" data-page="2" data-key="page-link">
+            <span aria-hidden="true">Next</span>
+          </a>
+        </li>
+      </ul>
+      <ul class="pagination__mobile-items">
+        <li class="cp-pagination-item pagination__next-chevron">
+          <a href="/v2/recentlyreturned?page=2" class="cp-link pagination-item__link" data-page="2" data-key="page-link">
+            <span aria-hidden="true">Next</span>
+          </a>
+        </li>
+      </ul>
+    </nav>
+
+    <ul class="cp-item-list">
+      <li class="item-row item-header" data-key="recently-returned-item">
+        <div class="cp-bib-list-item">
+          <h3 class="cp-title">
+            <a href="/v2/record/S152C1735343?searchType=smart" lang="en" data-test-id="bib-title-S152C1735343" data-key="bib-title">
+              <span aria-hidden="true" class="title-content">JavaScript</span>
+              <span class="cp-screen-reader-message">JavaScript, Book</span>
+            </a>
+            <span class="cp-subtitle">The Definitive Guide : Master the World&#x27;s Most-used Programming Language</span>
+          </h3>
+          <span class="cp-by-author-block --block">
+            by
+            <span class="cp-author-link">
+              <span><a class="author-link" data-key="author-link" href="/v2/search?query=Flanagan%2C%20David&amp;searchType=author">Flanagan, David</a></span>
+            </span>
+          </span>
+          <div class="bib-meta">
+            <span class="display-info-primary">Book<!-- -->, 2020</span>
+            <span class="edition">Seventh edition</span>
+          </div>
+          <div class="returned-checkout-date">
+            <time class="cp-short-formatted-date" datetime="2026-09-14">Sep 14, 2026</time>
+          </div>
+        </div>
+      </li>
+
+      <li class="item-row item-header" data-key="recently-returned-item">
+        <div class="cp-bib-list-item">
+          <h3 class="cp-title">
+            <a href="/v2/record/S152C2018658#details" lang="en" data-key="bib-title">
+              <span aria-hidden="true" class="title-content">  Minimal Record  </span>
+            </a>
+          </h3>
+          <div class="bib-meta">
+            <span class="display-info-primary">DVD</span>
+          </div>
+          <div class="returned-checkout-date">
+            <span class="cp-short-formatted-date">Sep 02, 2026</span>
+          </div>
+        </div>
+      </li>
+    </ul>
+  </main>
+</body>
+</html>

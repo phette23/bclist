@@ -186,3 +186,102 @@ test('limited crawls remain incomplete and empty history completes', async () =>
     assert.equal(store.data.totalItems, isEmpty ? 0 : 1)
   }
 })
+
+test('catalogUrl strips fragments and rejects non-record paths on the same origin', () => {
+  assert.equal(catalogUrl('https://example.bibliocommons.com', '/v2/record/S1C2?x=1#top'), 'https://example.bibliocommons.com/v2/record/S1C2')
+  for (const href of ['/user/login', '/v2/record/', '/v2/recentlyreturned']) {
+    assert.throws(() => catalogUrl('https://example.bibliocommons.com', href), /Unexpected catalog item URL/)
+  }
+})
+
+test('navigation waits at least delayMs between consecutive requests', async () => {
+  const timestamps = []
+  const navigate = createNavigation({
+    goto: async () => {
+      timestamps.push(Date.now())
+      return { ok: () => true }
+    }
+  }, 40)
+
+  await navigate('https://example.com/1')
+  await navigate('https://example.com/2')
+  assert.ok(timestamps[1] - timestamps[0] >= 35, `expected >= 35ms delay, got ${timestamps[1] - timestamps[0]}ms`)
+})
+
+test('display info parses alternate separators, trailing punctuation, year-only, and non-trailing years', () => {
+  assert.deepEqual(parseDisplayInfo('2024'), { displayInfoPrimary: '2024', contentType: null, publishingYear: '2024' })
+  assert.deepEqual(parseDisplayInfo('Large Print · 2021.'), { displayInfoPrimary: 'Large Print · 2021.', contentType: 'Large Print', publishingYear: '2021' })
+  assert.deepEqual(parseDisplayInfo('Audiobook | 2019,'), { displayInfoPrimary: 'Audiobook | 2019,', contentType: 'Audiobook', publishingYear: '2019' })
+  assert.deepEqual(parseDisplayInfo('1984 Edition'), { displayInfoPrimary: '1984 Edition', contentType: '1984 Edition', publishingYear: null })
+  assert.deepEqual(parseDisplayInfo('   '), { displayInfoPrimary: null, contentType: null, publishingYear: null })
+})
+
+test('configuration defaults and data directory override', async () => {
+  const defaults = await loadConfig({ BCLIST_SLUG: 'my-lib' })
+  assert.equal(defaults.delayMs, 2000)
+  assert.equal(defaults.maxPages, Infinity)
+  assert.equal(defaults.headless, true)
+  assert.equal(defaults.dataDir.endsWith(join('data', 'my-lib')), true)
+
+  const custom = await loadConfig({ BCLIST_SLUG: 'my-lib', BCLIST_DATA_DIR: '/tmp/custom-bclist' })
+  assert.equal(custom.dataDir, join('/tmp/custom-bclist', 'my-lib'))
+  assert.equal(positiveInteger(undefined, 42, 'delay', 0), 42)
+  assert.equal(positiveInteger('0', 42, 'delay', 0), 0)
+})
+
+test('credentials accept REF fallbacks, require password, and register secrets for redaction', async () => {
+  await assert.rejects(credentials({ BCLIST_USERNAME: 'reader' }), /PASSWORD/)
+
+  const resolved = await credentials({ BCLIST_USERNAME_REF: 'ref-reader-88', BCLIST_PASSWORD_REF: 'ref-pass-99' })
+  assert.deepEqual(resolved, { username: 'ref-reader-88', password: 'ref-pass-99' })
+  assert.equal(formatError(new Error('failed for ref-reader-88 / ref-pass-99'), 'login'), 'Run failed during login: failed for [redacted] / [redacted]')
+})
+
+test('formatError handles non-Error values and ignores empty secrets', () => {
+  registerSecret('')
+  registerSecret(undefined)
+  assert.equal(formatError('plain failure', 'setup'), 'Run failed during setup: plain failure')
+})
+
+test('migrateHistory orders numeric v1 pages, preserves latest scrapedAt, and passes v2 through unchanged', () => {
+  const v1 = {
+    schemaVersion: 1,
+    slug: 'example',
+    pages: {
+      10: { scrapedAt: '2026-10-10T00:00:00.000Z', rows: [{ title: 'Page 10' }] },
+      2: { scrapedAt: '2026-10-02T00:00:00.000Z', rows: [{ title: 'Page 2' }] }
+    }
+  }
+  const migrated = migrateHistory(v1)
+  assert.deepEqual(migrated.items.map(item => item.title), ['Page 2', 'Page 10'])
+  assert.equal(migrated.totalPages, 2)
+  assert.equal(migrated.historyComplete, false)
+  assert.equal(migrated.scrapedAt, '2026-10-10T00:00:00.000Z')
+
+  assert.equal(migrateHistory(migrated), migrated)
+  assert.throws(() => migrateHistory({ schemaVersion: 1, slug: 'example' }), /Unsupported/)
+})
+
+test('crawlHistory reports stage updates and log messages per page', async () => {
+  const stages = []
+  const logs = []
+  const store = { data: emptyHistory('example'), save: async () => {} }
+  let pageNumber = 0
+
+  await crawlHistory(
+    { page: {}, navigate: async () => {} },
+    { slug: 'example', baseUrl: 'https://example.bibliocommons.com', maxPages: 2 },
+    store,
+    {
+      scrape: async () => {
+        pageNumber++
+        return { rows: [{ title: `Book ${pageNumber}` }], hasNext: pageNumber < 2 }
+      },
+      setStage: value => stages.push(value),
+      log: message => logs.push(message)
+    }
+  )
+
+  assert.deepEqual(stages, ['history page 1', 'history page 2'])
+  assert.deepEqual(logs, ['Saved history page 1: 1 checkouts', 'Saved history page 2: 1 checkouts'])
+})
