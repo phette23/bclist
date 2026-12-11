@@ -1,4 +1,4 @@
-import { chmod } from 'node:fs/promises'
+import { chmod, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { credentials } from './config.js'
 import { readJson } from './store.js'
@@ -46,6 +46,15 @@ export function createNavigation(page, delayMs) {
 }
 
 /**
+ * Remove saved browser session state if present
+ * @param {string} dataDir
+ * @returns {Promise<void>}
+ */
+export async function clearSession(dataDir) {
+  await rm(join(dataDir, 'session.json'), { force: true })
+}
+
+/**
  * Launch Chromium and set up a Bibliocommons session with auth and navigation helpers
  * @param {object} config
  * @returns {Promise<{ browser: object, page: object, navigate: Function, authenticate: Function, saveSession: Function }>}
@@ -72,7 +81,7 @@ export async function openCatalog(config) {
       await context.storageState({ path: statePath })
       await chmod(statePath, 0o600)
     }
-    const authenticate = async (setStage = () => {}) => {
+    const authenticate = async (setStage = () => {}, { save = true } = {}) => {
       setStage('loading history to check authentication')
       await navigate(historyUrl(config, 1))
       // A visible password field identifies the login screen, including expired sessions.
@@ -107,7 +116,7 @@ export async function openCatalog(config) {
       }
       setStage('verifying authenticated history')
       await page.locator(config.selectors.historyReady).first().waitFor({ state: 'visible' })
-      await saveSession()
+      if (save) await saveSession()
     }
     return { browser, page, navigate, authenticate, saveSession }
   } catch (error) {

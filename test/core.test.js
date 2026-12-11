@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { mkdtemp, rm, writeFile, stat } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { catalogUrl, historyUrl, createNavigation } from '../src/catalog.js'
+import { catalogUrl, clearSession, historyUrl, createNavigation } from '../src/catalog.js'
 import { positiveInteger, credentials, loadConfig } from '../src/config.js'
 import { openStore, readJson, emptyHistory, saveJson, migrateHistory } from '../src/store.js'
 import { crawlHistory } from '../src/crawl.js'
@@ -221,12 +221,28 @@ test('configuration defaults and data directory override', async () => {
   assert.equal(defaults.delayMs, 2000)
   assert.equal(defaults.maxPages, Infinity)
   assert.equal(defaults.headless, true)
+  assert.equal(defaults.keepSession, false)
   assert.equal(defaults.dataDir.endsWith(join('data', 'my-lib')), true)
 
-  const custom = await loadConfig({ BCLIST_SLUG: 'my-lib', BCLIST_DATA_DIR: '/tmp/custom-bclist' })
+  const custom = await loadConfig({ BCLIST_SLUG: 'my-lib', BCLIST_DATA_DIR: '/tmp/custom-bclist', BCLIST_KEEP_SESSION: 'true' })
   assert.equal(custom.dataDir, join('/tmp/custom-bclist', 'my-lib'))
+  assert.equal(custom.keepSession, true)
   assert.equal(positiveInteger(undefined, 42, 'delay', 0), 42)
   assert.equal(positiveInteger('0', 42, 'delay', 0), 0)
+})
+
+test('clearSession deletes session.json without touching other files or failing when absent', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'bclist-session-'))
+  try {
+    const sessionPath = join(directory, 'session.json')
+    const historyPath = join(directory, 'history.json')
+    await clearSession(directory)
+    await writeFile(sessionPath, '{}')
+    await writeFile(historyPath, '{}')
+    await clearSession(directory)
+    assert.equal(await readJson(sessionPath, 'missing'), 'missing')
+    assert.deepEqual(await readJson(historyPath), {})
+  } finally { await rm(directory, { recursive: true, force: true }) }
 })
 
 test('credentials accept REF fallbacks, require password, and register secrets for redaction', async () => {

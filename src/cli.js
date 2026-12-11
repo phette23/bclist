@@ -1,6 +1,6 @@
 import { loadConfig } from './config.js'
 import { openStore } from './store.js'
-import { historyUrl, openCatalog } from './catalog.js'
+import { clearSession, historyUrl, openCatalog } from './catalog.js'
 import { formatError, registerSecret } from './errors.js'
 import { captureDiagnostics } from './diagnostics.js'
 import { crawlHistory } from './crawl.js'
@@ -33,7 +33,7 @@ async function main() {
       return
     }
     stage = 'authentication'
-    await catalog.authenticate(value => { stage = value })
+    await catalog.authenticate(value => { stage = value }, { save: command !== 'crawl' || config.keepSession })
     if (command === 'login') {
       console.log('Authenticated session saved')
       return
@@ -49,7 +49,11 @@ async function main() {
     }
     throw error
   } finally {
-    await catalog.browser.close()
+    try {
+      await catalog.browser.close()
+    } finally {
+      if (command === 'crawl' && !config.keepSession) await clearSession(config.dataDir)
+    }
   }
 }
 

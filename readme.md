@@ -68,7 +68,7 @@ Each item has `title`, `subtitle`, `creator`, `contentType`, `publishingYear`, `
 
 Failures report the current step and error with resolved credentials redacted. After browser startup, failures also save `diagnostics.json` in the library data directory. This records selector matches and DOM structure without page text, form values, scripts, or cookies. A `MachPortRendezvousServer: Permission denied` launch failure means the macOS execution sandbox blocked Chromium before login.
 
-`data/<slug>/session.json` contains reusable authentication state. Delete the session file to force a fresh login.
+`data/<slug>/session.json` stores reusable authentication state. By default, `crawl` (`pnpm start`) does not retain `session.json` and removes any existing session file when the run finishes (even on failure). Set `BCLIST_KEEP_SESSION=true` to keep `session.json` after crawls; `login` and `inspect` always keep it. Delete the session file to force a fresh login.
 
 ## To do
 

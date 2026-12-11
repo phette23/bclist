@@ -40,6 +40,7 @@ export async function loadConfig(env = process.env) {
     delayMs: positiveInteger(env.BCLIST_DELAY_MS, 2000, 'BCLIST_DELAY_MS', 0),
     maxPages: positiveInteger(env.BCLIST_MAX_PAGES, Infinity, 'BCLIST_MAX_PAGES'),
     headless: env.BCLIST_HEADLESS !== 'false',
+    keepSession: env.BCLIST_KEEP_SESSION === 'true',
     selectors,
     env
   }
