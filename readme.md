@@ -64,10 +64,6 @@ Output lives at `data/<slug>/history.json`; configure the root folder with `BCLI
 
 Each item has `title`, `subtitle`, `creator`, `contentType`, `publishingYear`, `edition`, `returnedDate`, `itemUrl`, and `displayInfoPrimary`. Missing optional fields are null. Content type and publishing year are strings; a trailing four-digit year is separated from the primary display information, which is preserved.
 
-Each completed page is checkpointed with a temporary file followed by rename. A new crawl starts at page 1 because pagination can shift as items are returned; the previous snapshot is replaced only after the first page is successfully extracted. Run one process per data directory.
-
-Existing version 1 files are automatically converted to the flat structure when opened. Conversion preserves checkout rows, removes raw text and page wrappers, and discards previously hydrated item details. The next crawl refreshes fields using the current selectors.
-
 ## Diagnostics
 
 Failures report the current step and error with resolved credentials redacted. After browser startup, failures also save `diagnostics.json` in the library data directory. This records selector matches and DOM structure without page text, form values, scripts, or cookies. A `MachPortRendezvousServer: Permission denied` launch failure means the macOS execution sandbox blocked Chromium before login.
@@ -77,4 +73,4 @@ Failures report the current step and error with resolved credentials redacted. A
 ## To do
 
 Hydrate checkout records with more detailed metadata. Scraping data off of every item page seems slightly problematic even if done slowly. I wonder if a project like [BookReconciler](https://github.com/Post45-Data-Collective/BookReconciler/tree/main
-) would be better.
+) would be better way to add additional metadata fields.
