@@ -1,6 +1,12 @@
 import { join } from 'node:path'
 import { saveJson } from './store.js'
 
+/**
+ * Save sanitized DOM structure and selector match counts to diagnostics.json
+ * @param {object} page - Playwright page
+ * @param {object} config
+ * @returns {Promise<string>} path to the saved diagnostics file
+ */
 export async function captureDiagnostics(page, config) {
   const snapshot = await page.evaluate(selectors => {
     const describe = element => ({

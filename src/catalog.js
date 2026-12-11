@@ -28,6 +28,12 @@ export function catalogUrl(baseUrl, href) {
   return url.href
 }
 
+/**
+ * Create a rate-limited navigation helper for a page
+ * @param {object} page - Playwright page
+ * @param {number} delayMs - minimum delay between navigations in ms
+ * @returns {function(string): Promise<void>}
+ */
 export function createNavigation(page, delayMs) {
   let lastNavigation = 0
   return async url => {
@@ -39,6 +45,11 @@ export function createNavigation(page, delayMs) {
   }
 }
 
+/**
+ * Launch Chromium and set up a Bibliocommons session with auth and navigation helpers
+ * @param {object} config
+ * @returns {Promise<{ browser: object, page: object, navigate: Function, authenticate: Function, saveSession: Function }>}
+ */
 export async function openCatalog(config) {
   const { chromium } = await import('playwright')
   const statePath = join(config.dataDir, 'session.json')
@@ -105,6 +116,13 @@ export async function openCatalog(config) {
   }
 }
 
+/**
+ * Extract checkout rows and pagination state from the current history page
+ * @param {object} page - Playwright page
+ * @param {object} config
+ * @returns {Promise<{ rows: object[], hasNext: boolean, paginationLabel: string|null, pagination: object|null }>}
+ * @throws {Error} if required selectors or row data are missing
+ */
 export async function scrapeHistoryPage(page, config) {
   const selectors = config.selectors
   await page.locator(selectors.historyReady).first().waitFor({ state: 'visible' })

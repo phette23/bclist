@@ -1,3 +1,8 @@
+/**
+ * Parse a "X to Y of Z items" pagination label
+ * @param {string|null|undefined} label
+ * @returns {{ start: number, end: number, total: number, hasNext: boolean }|null}
+ */
 export function parsePaginationLabel(label) {
   const match = label?.match(/^\s*((?:\d{1,3}(?:,\d{3})+|\d+))\s+to\s+((?:\d{1,3}(?:,\d{3})+|\d+))\s+of\s+((?:\d{1,3}(?:,\d{3})+|\d+))\s+items?\s*$/i)
   if (!match) return null
@@ -6,6 +11,11 @@ export function parsePaginationLabel(label) {
   return { start, end, total, hasNext: end < total }
 }
 
+/**
+ * Split primary display info into content type and trailing publishing year
+ * @param {string|null|undefined} value
+ * @returns {{ displayInfoPrimary: string|null, contentType: string|null, publishingYear: string|null }}
+ */
 export function parseDisplayInfo(value) {
   const displayInfoPrimary = value?.trim() || null
   if (!displayInfoPrimary) return { displayInfoPrimary, contentType: null, publishingYear: null }

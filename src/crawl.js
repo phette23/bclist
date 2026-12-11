@@ -1,6 +1,18 @@
 import { historyUrl, scrapeHistoryPage } from './catalog.js'
 import { emptyHistory } from './store.js'
 
+/**
+ * Paginate through checkout history and persist each page to the store
+ * @param {object} catalog - catalog session from openCatalog
+ * @param {object} config
+ * @param {object} store - history store from openStore
+ * @param {object} [options]
+ * @param {Function} [options.scrape]
+ * @param {Function} [options.log]
+ * @param {Function} [options.setStage]
+ * @returns {Promise<void>}
+ * @throws {Error} if pagination repeats a previously scraped page
+ */
 export async function crawlHistory(catalog, config, store, { scrape = scrapeHistoryPage, log = console.log, setStage = () => {} } = {}) {
   const seenPages = new Set()
   for (let pageNumber = 1; pageNumber <= config.maxPages; pageNumber++) {
